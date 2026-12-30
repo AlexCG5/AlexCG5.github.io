@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comprobar mi móvil</title>
+<meta name="description" content="Comprueba si este móvil y este navegador pueden recibir notas de un piano por USB o Bluetooth.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Young+Serif&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1019);--ink:light-dark(#231520,#f6eef2);--soft:light-dark(#f6ecf0,#2d1c29);--red:#c0143c}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif}
+header{background:var(--red);color:#fff;padding:36px max(20px,calc(50vw - 330px)) 32px}h1{font:400 clamp(30px,8vw,44px)/1.05 "Young Serif",serif;margin:0 0 12px}header p{margin:0 0 20px}
+main{max-width:700px;margin:auto;padding:24px 20px 60px}button{font:700 17px Figtree,system-ui,sans-serif;min-height:52px;padding:0 24px;border:0;border-radius:10px;background:#fff;color:#8d0c2a;cursor:pointer}button:focus-visible{outline:3px solid #231520;outline-offset:3px}
+.r{background:var(--soft);border-radius:12px;padding:16px 18px;margin:0 0 12px}.r b{display:block;font-size:18px}.r p{margin:4px 0 0}.r span{float:right;font-weight:700;margin-left:12px}.si span{color:light-dark(#12733c,#6fd99b)}.no span{color:light-dark(#b01235,#ff8aa3)}.q span{color:light-dark(#7a5200,#f2c46b)}
+h2{font:400 26px/1.15 "Young Serif",serif;margin:32px 0 10px}li{margin-bottom:8px}a{color:inherit}
+</style></head><body>
+<header><h1>¿Sirve mi móvil para conectar un piano?</h1><p>No hace falta tener el piano ni instalar nada. Pulsa el botón y, si el navegador pregunta por los dispositivos MIDI, elige Permitir.</p><button id="go">Comprobar este móvil</button></header>
+<main><div id="out" aria-live="polite"></div>
+<h2>Lo que solo se sabe conectando algo</h2>
+<p>Ninguna web puede ver si el puerto USB-C acepta accesorios (conexión OTG). Puedes probarlo sin piano:</p>
+<ol><li>Conecta al móvil un ratón, un teclado o un pendrive USB con un adaptador de USB-C a USB.</li><li>Si no pasa nada, busca «OTG» en los Ajustes y actívalo. En algunos móviles realme viene apagado y se apaga solo al rato.</li><li>Si el ratón mueve un puntero o se abre el pendrive, el puerto funciona con accesorios.</li></ol>
+<p>Aun con todo a favor, la confirmación definitiva llega al enchufar el piano y tocar una tecla: aparecerá aquí arriba.</p></main>
+<script>{
+const out=document.getElementById('out'),go=document.getElementById('go');
+const row=(c,t,p)=>{const d=document.createElement('div');d.className='r '+c;const s=document.createElement('span'),b=document.createElement('b'),q=document.createElement('p');s.textContent={si:'Sí',no:'No',q:'Por ver'}[c];b.textContent=t;q.textContent=p;d.append(s,b,q);out.append(d);return q};
+go.onclick=async()=>{
+ out.textContent='';go.disabled=true;
+ if(!navigator.requestMIDIAccess)row('no','Piano por cable USB','Este navegador no admite MIDI. En Android, abre esta página con Google Chrome. En iPhone y iPad no es posible desde el navegador.');
+ else try{
+  const m=await navigator.requestMIDIAccess();
+  const q=row('si','Piano por cable USB','El navegador y el sistema del móvil han dado acceso a MIDI.');
+  const l=row('q','Piano conectado ahora','');
+  const scan=()=>{const n=[...m.inputs.values()].filter(i=>i.state==='connected');l.textContent=n.length?'Detectado: '+n.map(i=>i.name||'dispositivo MIDI').join(', ')+'. Toca una tecla.':'Ninguno. Es lo normal si aún no has enchufado nada.';n.forEach(i=>i.onmidimessage=e=>{if((e.data[0]&240)===144&&e.data[2]){l.parentNode.className='r si';l.parentNode.firstChild.textContent='Sí';l.textContent='Recibo las notas de '+(i.name||'tu piano')+'. Todo funciona.'}})};
+  m.onstatechange=scan;scan();
+ }catch(e){
+  if(!/NotAllowed|Security/.test(e.name))row('no','Piano por cable USB','El navegador admite MIDI, pero el sistema de este dispositivo no lo ha podido iniciar ('+e.name+').');
+  else row('q','Piano por cable USB','No se dio el permiso, así que no puedo saberlo. Toca el icono que hay junto a la dirección de la web, permite los dispositivos MIDI y repite.');
+ }
+ if(!navigator.bluetooth)row('no','Piano por Bluetooth','Este navegador no permite conectar por Bluetooth. En Android, prueba con Google Chrome.');
+ else{let a=null;try{a=await navigator.bluetooth.getAvailability()}catch(e){}
+  a===false?row('q','Piano por Bluetooth','El navegador lo permite, pero no veo el Bluetooth. Actívalo y repite.'):row('si','Piano por Bluetooth','El navegador puede buscar pianos con Bluetooth MIDI. El piano debe tener esa función.')}
+ go.disabled=false;go.textContent='Repetir la comprobación';
+};
+}</script></body></html>
